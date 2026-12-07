@@ -1,6 +1,18 @@
+---
+okf_version: "0.3"
+title: captcha-auto-bypass knowledge
+description: Durable knowledge for the single-file captcha auto-bypass userscript.
+---
+
 # captcha-auto-bypass knowledge
 
 Repository-local durable knowledge lives in this plain Markdown bundle.
 
 - Merged on 2026-09 from 8 archived repos (captcha-autopilot, captcha-solver, cf-turnstile-auto, funcaptcha-auto-bypass, geetest-auto-bypass, hcaptcha-auto-bypass, recaptcha-auto-bypass, turnstile-auto-bypass `-userscript`).
 - Shared workspace guidance lives in C:/ws/okf/index.md.
+
+## Notes
+
+- [architecture](architecture.md): how the script is structured.
+- [commands](commands.md): install and test commands.
+- [decisions](decisions.md): design decisions.

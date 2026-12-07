@@ -21,10 +21,29 @@ One userscript for Cloudflare Turnstile, reCAPTCHA v2/v3, hCaptcha, Arkose FunCa
 
 Per-site switches: **Auto-bypass on &lt;site&gt;** (on) and **Auto-submit on &lt;site&gt;** (off).
 
+## Run
+
+There is no build step. Install the raw `captcha-auto-bypass.user.js` file in a userscript manager. It runs at `document-start` on every page and inside provider frames.
+
 ## Test
 
 ```sh
 pnpm install && pnpm test
 ```
+
+`pnpm test` runs `node --test tests/`. The tests load the script into jsdom (`jsdom` dev dependency).
+
+## Configuration
+
+- `mod:<module>`: module toggle, default ON. Modules: `turnstile`, `recaptcha`, `hcaptcha`, `funcaptcha`, `geetest`, `aiSolver`.
+- `on:<site>`: auto-bypass for a site, default ON.
+- `submit:<site>`: auto-submit after the token arrives, default OFF.
+- AI solver options live in localStorage key `captcha-solver`. The shared keys `shared-ai-key`, `shared-ai-endpoint` and `shared-ai-model` are fallbacks. The default endpoint is `https://api.openai.com/v1` and the default model is `gpt-4o-mini`.
+
+## Project layout
+
+- `captcha-auto-bypass.user.js`: the whole product.
+- `tests/captcha.test.mjs`: node:test suite with jsdom. `tests/fixtures/`: HTML fixtures.
+- `okf/`: knowledge bundle. `AGENTS.md`: agent rules.
 
 MIT licensed.
