@@ -2,7 +2,7 @@
 
 # captcha-auto-bypass
 
-One userscript for Cloudflare Turnstile, reCAPTCHA v2/v3, hCaptcha, Arkose FunCaptcha and GeeTest sliders, plus an optional AI vision solver. It replaces eight older scripts: captcha-autopilot, captcha-solver, cf-turnstile-auto, funcaptcha-auto-bypass, geetest-auto-bypass, hcaptcha-auto-bypass, recaptcha-auto-bypass and turnstile-auto-bypass.
+One userscript for Cloudflare Turnstile, reCAPTCHA v2/v3, hCaptcha, Arkose FunCaptcha, GeeTest sliders and the AWS WAF press-and-hold button, plus an optional AI vision solver. It replaces nine older scripts: awswaf-auto-bypass, captcha-autopilot, captcha-solver, cf-turnstile-auto, funcaptcha-auto-bypass, geetest-auto-bypass, hcaptcha-auto-bypass, recaptcha-auto-bypass and turnstile-auto-bypass.
 
 ## Install
 
@@ -17,6 +17,7 @@ One userscript for Cloudflare Turnstile, reCAPTCHA v2/v3, hCaptcha, Arkose FunCa
 | hCaptcha | Ticks `#checkbox` in the frame and calls `hcaptcha.execute()` |
 | Arkose FunCaptcha | Presses Begin/Verify and fires token change events. Image puzzles still need a human |
 | GeeTest slider | Drags the slider with humanised pointer steps |
+| AWS WAF press-and-hold | In `captcha.awswaf.com` frames (and child frames with the button), holds the "Press and hold" button for 2.8 to 3.6 s with pointer events. At most 6 tries, one at a time, and it stops when the button is gone. Picture puzzles still need a human |
 | AI text/grid solver | Adds menu actions that use an OpenAI-compatible vision key you supply (shared `shared-ai-key` in localStorage), plus a 2captcha relay. Auto-solve is **off** by default |
 
 Per-site switches: **Auto-bypass on &lt;site&gt;** (on) and **Auto-submit on &lt;site&gt;** (off).
@@ -35,7 +36,7 @@ pnpm install && pnpm test
 
 ## Configuration
 
-- `mod:<module>`: module toggle, default ON. Modules: `turnstile`, `recaptcha`, `hcaptcha`, `funcaptcha`, `geetest`, `aiSolver`.
+- `mod:<module>`: module toggle, default ON. Modules: `turnstile`, `recaptcha`, `hcaptcha`, `funcaptcha`, `geetest`, `awswaf`, `aiSolver`.
 - `on:<site>`: auto-bypass for a site, default ON.
 - `submit:<site>`: auto-submit after the token arrives, default OFF.
 - AI solver options live in localStorage key `captcha-solver`. The shared keys `shared-ai-key`, `shared-ai-endpoint` and `shared-ai-model` are fallbacks. The default endpoint is `https://api.openai.com/v1` and the default model is `gpt-4o-mini`.

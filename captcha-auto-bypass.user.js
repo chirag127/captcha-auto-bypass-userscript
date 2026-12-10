@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Captcha Auto-Bypass
 // @namespace    https://github.com/chirag127/userscripts
-// @version      2.0.0
-// @description  One script for Cloudflare Turnstile, reCAPTCHA v2/v3, hCaptcha, Arkose FunCaptcha and GeeTest sliders: ticks checkboxes with fake-trusted pointer events inside their frames, calls execute() for invisible widgets, fires token change events, drags sliders, reloads stuck interstitials, plus an optional AI vision solver for text/grid CAPTCHAs. Every module is a menu toggle, on by default.
+// @version      2.1.0
+// @description  One script for Cloudflare Turnstile, reCAPTCHA v2/v3, hCaptcha, Arkose FunCaptcha, GeeTest sliders and the AWS WAF press-and-hold button: ticks checkboxes with fake-trusted pointer events inside their frames, calls execute() for invisible widgets, fires token change events, drags sliders, holds the AWS WAF button, reloads stuck interstitials, plus an optional AI vision solver for text/grid CAPTCHAs. Every module is a menu toggle, on by default.
 // @author       chirag127
 // @license      MIT
 // @match        *://*/*
@@ -18,6 +18,8 @@
 // @match        https://*.hcaptcha.com/*
 // @match        https://*.arkoselabs.com/*
 // @match        https://*.geetest.com/*
+// @match        https://captcha.awswaf.com/*
+// @match        https://*.captcha.awswaf.com/*
 // @run-at       document-start
 // @grant        unsafeWindow
 // @grant        GM_getValue
@@ -62,6 +64,7 @@
     hcaptcha: 'hCaptcha',
     funcaptcha: 'Arkose FunCaptcha',
     geetest: 'GeeTest slider',
+    awswaf: 'AWS WAF press-and-hold',
     aiSolver: 'AI text/grid solver',
   }
   const on = (m) => GM_getValue(`mod:${m}`, true)
@@ -73,6 +76,7 @@
     hcaptcha: /(^|\.)hcaptcha\.com$/,
     funcaptcha: /(^|\.)arkoselabs\.com$/,
     geetest: /(^|\.)geetest\.com$/,
+    awswaf: /(^|\.)captcha\.awswaf\.com$/,
   }
   const HOST = location.hostname
   const VENDOR =
@@ -142,7 +146,7 @@
   const firefox = typeof cloneInto === 'function'
   const into = (o, opts) => (firefox ? cloneInto(o, W, opts) : o)
   let spoofing = false
-  if (on('turnstile') || on('recaptcha') || on('hcaptcha')) {
+  if (on('turnstile') || on('recaptcha') || on('hcaptcha') || on('awswaf')) {
     const originals = new WeakMap()
     try {
       const add = W.EventTarget.prototype.addEventListener
@@ -447,6 +451,73 @@
     tick()
   }
 
+  // ---- module: AWS WAF press-and-hold (from awswaf-auto-bypass) -------------
+  // Holds the button 2.8-3.6 s with pointer events. At most 6 tries, one at a
+  // time; stops when the button is gone. Puzzles still need a human.
+  const awsButton = () =>
+    [...document.querySelectorAll('button, [role="button"], .aws-waf-captcha-button')].find((el) =>
+      /press\s*(and|&)\s*hold/i.test(el.textContent || '')
+    ) || document.querySelector('.aws-waf-captcha-button')
+
+  function runAwsWaf() {
+    const fire = (el, type, x, y, buttons) => {
+      spoofing = true
+      try {
+        el.dispatchEvent(
+          new PE(type, {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            view: W,
+            clientX: x,
+            clientY: y,
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+            button: 0,
+            buttons,
+          })
+        )
+      } finally {
+        spoofing = false
+      }
+    }
+    async function hold() {
+      const el = awsButton()
+      if (!el) return false
+      const { x, y } = pointOf(el)
+      log('awswaf press and hold')
+      fire(el, 'pointerover', x, y, 0)
+      fire(el, 'pointerdown', x, y, 1)
+      await sleep(jitter(2800, 3600))
+      fire(el, 'pointerup', x, y, 0)
+      await sleep(900)
+      return true
+    }
+    let n = 0
+    let busy = false
+    const tick = async () => {
+      if (busy || n >= 6) return
+      if (n > 0 && !awsButton()) return
+      busy = true
+      n++
+      try {
+        await sleep(n === 1 ? jitter(700, 1300) : jitter(2200, 3200))
+        if (document.querySelector('.aws-waf-captcha-header, h1')?.textContent?.match(/puzzle/i)) {
+          log('awswaf puzzle shown: needs a human')
+        }
+        if (await hold()) log(`awswaf hold ${n}`)
+      } catch (e) {
+        log(`awswaf hold failed: ${e}`, 'warn')
+      } finally {
+        busy = false
+      }
+    }
+    const loop = setInterval(tick, 2500)
+    setTimeout(() => clearInterval(loop), 60_000)
+    tick()
+  }
+
   // ---- frame dispatch ------------------------------------------------------
   const FRAME = {
     turnstile: {
@@ -475,6 +546,7 @@
     },
     funcaptcha: { detect: () => false, run: runFunCaptchaFrame },
     geetest: { detect: () => !!document.querySelector('.geetest_slider_button, .geetest_btn'), run: runGeetest },
+    awswaf: { detect: () => !!awsButton(), run: runAwsWaf },
   }
 
   if (VENDOR || !isTop) {

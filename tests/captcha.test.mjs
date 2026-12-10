@@ -188,6 +188,37 @@ test('geetest: drags the slider handle in the GeeTest frame', async () => {
   assert.ok(moves.length >= 20 && moves.at(-1) > moves[0], 'handle moved right')
 })
 
+// ---- awswaf (adapted from awswaf-auto-bypass) -----------------------------
+const AWS = 'https://abc123.captcha.awswaf.com/captcha'
+
+test('awswaf: presses and holds the button in the AWS WAF frame', async () => {
+  const w = await boot('<button class="aws-waf-captcha-button">Press and hold</button>', AWS)
+  const b = w.document.querySelector('button')
+  let down = 0
+  let held = 0
+  let trusted = false
+  b.addEventListener('pointerdown', (e) => {
+    down = Date.now()
+    trusted = e.isTrusted
+  })
+  b.addEventListener('pointerup', () => {
+    if (down) held = Date.now() - down
+  })
+  assert.ok(await until(() => held, 8000), 'hold must end with pointerup')
+  w.close()
+  assert.ok(held >= 2700, `held ${held} ms`)
+  assert.equal(trusted, true, 'isTrusted must be spoofed during the hold')
+})
+
+test('awswaf: module toggle off leaves the frame alone', async () => {
+  const w = await boot('<button>Press &amp; hold</button>', AWS, { 'mod:awswaf': false })
+  let down = false
+  w.document.querySelector('button').addEventListener('pointerdown', () => (down = true))
+  await wait(2000)
+  w.close()
+  assert.equal(down, false)
+})
+
 test('aiSolver: menu fills a text CAPTCHA from the AI answer', async () => {
   let body
   const w = await boot(
@@ -210,7 +241,7 @@ test('aiSolver: menu fills a text CAPTCHA from the AI answer', async () => {
 
 test('menu exposes one toggle per module, on by default', async () => {
   const w = await boot('<p></p>', 'https://example.com/')
-  for (const m of ['Cloudflare Turnstile', 'reCAPTCHA', 'hCaptcha', 'Arkose FunCaptcha', 'GeeTest slider', 'AI text/grid solver']) {
+  for (const m of ['Cloudflare Turnstile', 'reCAPTCHA', 'hCaptcha', 'Arkose FunCaptcha', 'GeeTest slider', 'AWS WAF press-and-hold', 'AI text/grid solver']) {
     assert.ok(w.menus[`${m}: ON`], m)
   }
 })

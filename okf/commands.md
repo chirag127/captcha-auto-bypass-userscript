@@ -21,4 +21,4 @@ Healthy output: pnpm reports `jsdom` added under devDependencies. [GUESS] Not ru
 pnpm test
 ```
 
-This runs `node --test tests/`. Healthy output ends with a summary like `# fail 0`. [GUESS] Not run on 2026-12-07 because `node_modules` was absent.
+This runs `node --test tests/`. Healthy output (run 2026-12-10): `ℹ tests 17`, `ℹ pass 17`, `ℹ fail 0`, in about 90 s.
