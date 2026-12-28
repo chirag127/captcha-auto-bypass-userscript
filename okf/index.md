@@ -14,6 +14,6 @@ Repository-local durable knowledge lives in this plain Markdown bundle.
 
 ## Notes
 
-- [architecture](architecture.md): how the script is structured.
-- [commands](commands.md): install and test commands.
-- [decisions](decisions.md): design decisions.
+* [architecture](architecture.md) - Structure of captcha-auto-bypass.user.js.
+* [commands](commands.md) - Commands to install and test the userscript.
+* [decisions](decisions.md) - Design decisions evident from the code and AGENTS.md.
